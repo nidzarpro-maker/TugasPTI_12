@@ -1,0 +1,407 @@
+"""
+💰 Catatan Pengeluaran — Session-Based Expense Tracker
+Data disimpan HANYA di st.session_state (memori sesi browser).
+Saat tab/browser ditutup, semua data hilang. Tidak ada file/database.
+"""
+
+import html
+import random
+import time
+from datetime import datetime, timedelta, timezone
+
+import streamlit as st
+
+# ─────────────────────────────────────────────
+# KONFIGURASI
+# ─────────────────────────────────────────────
+st.set_page_config(page_title="Catatan Pengeluaran", page_icon="💰", layout="centered")
+
+# Zona waktu WIB (UTC+7). Server Streamlit Cloud berjalan di UTC,
+# jadi jam input dihitung manual agar tampil sesuai waktu Indonesia.
+WIB = timezone(timedelta(hours=7))
+
+# Kategori: nama -> emoji (urutan dict = urutan di selectbox)
+KATEGORI = {
+    "Makanan": "🍔",
+    "Transport": "🚗",
+    "Belanja": "🛍️",
+    "Hiburan": "🎬",
+    "Tagihan": "📱",
+    "Kesehatan": "💊",
+    "Lainnya": "📦",
+}
+
+# ─────────────────────────────────────────────
+# CSS KUSTOM (tema pink pastel)
+# ─────────────────────────────────────────────
+CUSTOM_CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+
+:root {
+    --primary: #ff8fab;
+    --primary-dark: #fb6f92;
+    --secondary: #a2d2ff;
+    --accent: #ffd670;
+    --text: #3d3d3d;
+    --text-light: #8a8a8a;
+    --card: #ffffff;
+    --shadow: rgba(255, 143, 171, 0.15);
+}
+
+/* ===== Latar & font dasar ===== */
+.stApp {
+    background: linear-gradient(160deg, #fef9f3 0%, #fff0f5 50%, #f0f8ff 100%);
+    background-attachment: fixed;
+    color: var(--text);
+}
+.stApp, .stApp p, .stApp label, .stApp input, .stApp button, .stApp li,
+.stMarkdown, [data-testid="stWidgetLabel"] p {
+    font-family: 'Nunito', sans-serif;
+}
+[data-testid="stWidgetLabel"] p { color: var(--text); font-weight: 700; }
+.block-container { max-width: 640px; padding-top: 2.2rem; padding-bottom: 4rem; }
+
+/* Sembunyikan elemen bawaan Streamlit */
+#MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] { display: none !important; }
+header[data-testid="stHeader"] { background: transparent; }
+
+/* ===== Header ===== */
+.app-title {
+    font-size: 2.1rem; font-weight: 900; margin: 0 0 .2rem 0;
+    color: var(--primary-dark); letter-spacing: -0.5px;
+}
+.app-subtitle { color: var(--text-light); font-size: .95rem; margin: 0 0 .8rem 0; }
+.session-badge {
+    display: inline-flex; align-items: center; gap: .5rem;
+    background: #fff; border: 2px solid #d8f3dc; color: #2d6a4f;
+    padding: .3rem .85rem; border-radius: 999px;
+    font-size: .8rem; font-weight: 700;
+    box-shadow: 0 4px 12px rgba(45, 106, 79, .08);
+}
+.pulse-dot {
+    width: 10px; height: 10px; border-radius: 50%; background: #40c057;
+    animation: pulse 1.6s ease-out infinite;
+}
+@keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(64, 192, 87, .55); }
+    70%  { box-shadow: 0 0 0 10px rgba(64, 192, 87, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(64, 192, 87, 0); }
+}
+
+/* ===== Card total ===== */
+.total-card {
+    margin: 1.1rem 0 1rem 0; padding: 1.5rem 1.6rem; border-radius: 24px;
+    background: linear-gradient(135deg, #ff8fab 0%, #fb6f92 100%);
+    color: #fff; box-shadow: 0 12px 28px rgba(251, 111, 146, .35);
+    position: relative; overflow: hidden;
+}
+.total-card::after {
+    content: ""; position: absolute; right: -30px; top: -30px;
+    width: 130px; height: 130px; border-radius: 50%;
+    background: rgba(255, 214, 112, .35);
+}
+.total-label { font-size: .9rem; font-weight: 700; opacity: .92; }
+.total-value { font-size: 2.3rem; font-weight: 900; line-height: 1.2; position: relative; z-index: 1; }
+
+/* ===== Card statistik ===== */
+.stat-card {
+    background: var(--card); border-radius: 20px; padding: 1rem 1.2rem;
+    box-shadow: 0 8px 22px var(--shadow); border: 2px solid #fff;
+}
+.stat-card.blue { border-color: #e3f1ff; }
+.stat-card.yellow { border-color: #fff3cf; }
+.stat-label { color: var(--text-light); font-size: .82rem; font-weight: 700; }
+.stat-value { color: var(--text); font-size: 1.45rem; font-weight: 900; margin-top: .15rem; }
+
+/* ===== Judul section ===== */
+.section-title { font-size: 1.15rem; font-weight: 800; color: var(--text); margin: 1.6rem 0 .6rem 0; }
+.section-title small { color: var(--text-light); font-weight: 600; font-size: .85rem; }
+
+/* ===== Form ===== */
+[data-testid="stForm"] {
+    background: var(--card); border: 2px solid #ffe3ec; border-radius: 24px;
+    padding: 1.4rem 1.4rem 1.1rem 1.4rem; box-shadow: 0 10px 26px var(--shadow);
+}
+div[data-baseweb="input"], div[data-baseweb="select"] > div {
+    border-radius: 16px !important; background: #fffafc !important;
+    border: 2px solid #ffd6e0 !important; transition: border-color .2s, box-shadow .2s;
+}
+div[data-baseweb="base-input"] { background: transparent !important; }
+div[data-baseweb="input"]:focus-within, div[data-baseweb="select"] > div:focus-within {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 4px rgba(255, 143, 171, .22) !important;
+}
+.stApp input { color: var(--text) !important; }
+
+/* ===== Tombol utama (submit form) ===== */
+[data-testid="stFormSubmitButton"] button {
+    width: 100%; border: none; border-radius: 18px; padding: .75rem 1rem;
+    background: linear-gradient(135deg, #ff8fab 0%, #fb6f92 100%);
+    color: #fff; font-weight: 800; font-size: 1rem;
+    box-shadow: 0 8px 20px rgba(251, 111, 146, .35);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+[data-testid="stFormSubmitButton"] button:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 14px 28px rgba(251, 111, 146, .45); color: #fff;
+}
+[data-testid="stFormSubmitButton"] button:active { transform: translateY(0) scale(.99); }
+
+/* ===== Tombol sekunder (hapus semua, ya, batal) ===== */
+.stButton > button {
+    border-radius: 16px; border: 2px solid #ffd6e0; background: #fff;
+    color: var(--primary-dark); font-weight: 700; transition: all .2s ease;
+}
+.stButton > button:hover {
+    background: #fff0f5; border-color: var(--primary); color: var(--primary-dark);
+    transform: translateY(-2px);
+}
+
+/* ===== Item riwayat ===== */
+.item-card {
+    display: flex; align-items: center; gap: .9rem;
+    background: var(--card); border-radius: 20px; padding: .85rem 1.1rem;
+    box-shadow: 0 6px 18px var(--shadow); border: 2px solid #fff;
+}
+.item-card.slide-in { animation: slideIn .5s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes slideIn {
+    from { opacity: 0; transform: translateX(-36px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+.item-emoji {
+    flex: 0 0 auto; width: 46px; height: 46px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; background: linear-gradient(135deg, #fff0f5, #f0f8ff);
+}
+.item-info { flex: 1 1 auto; min-width: 0; }
+.item-name {
+    font-weight: 800; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.item-meta { color: var(--text-light); font-size: .8rem; font-weight: 600; }
+.item-amount { flex: 0 0 auto; font-weight: 900; color: var(--primary-dark); font-size: 1rem; }
+
+/* Baris item: tombol hapus tetap sejajar di layar kecil */
+[class*="st-key-row_"] [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: .5rem; }
+[class*="st-key-row_"] [data-testid="stColumn"] { min-width: 0 !important; }
+[class*="st-key-row_"] { margin-bottom: .55rem; }
+
+/* Tombol hapus (✕) berbentuk bulat */
+[class*="st-key-del_"] button {
+    width: 42px; height: 42px; min-height: 42px; padding: 0;
+    border-radius: 50%; border: 2px solid #ffd6e0; background: #fff;
+    color: var(--primary-dark); font-weight: 800;
+}
+[class*="st-key-del_"] button:hover { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }
+
+/* ===== Empty state ===== */
+.empty-state {
+    text-align: center; padding: 2.2rem 1rem; border-radius: 24px;
+    background: rgba(255, 255, 255, .7); border: 2px dashed #ffc2d4;
+    color: var(--text-light); font-weight: 700;
+}
+
+/* ===== Alert ===== */
+[data-testid="stAlert"] { border-radius: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pulse-dot, .item-card.slide-in { animation: none; }
+}
+</style>
+"""
+
+# ─────────────────────────────────────────────
+# FUNGSI BANTU
+# ─────────────────────────────────────────────
+def format_rupiah(angka: int) -> str:
+    """Ubah 25000 menjadi 'Rp 25.000'."""
+    return "Rp " + f"{int(angka):,}".replace(",", ".")
+
+
+def buat_id() -> str:
+    """ID unik: timestamp (ms) + angka acak."""
+    return f"{int(time.time() * 1000)}_{random.randint(1000, 9999)}"
+
+
+def jam_dari_iso(iso_string: str) -> str:
+    """Ambil jam HH:MM dari string waktu ISO."""
+    return datetime.fromisoformat(iso_string).strftime("%H:%M")
+
+
+# ─────────────────────────────────────────────
+# INISIALISASI SESSION STATE
+# ─────────────────────────────────────────────
+# Dijalankan setiap rerun, tapi hanya membuat nilai awal jika key belum ada.
+if "expenses" not in st.session_state:
+    st.session_state.expenses = []        # daftar pengeluaran (terbaru di index 0)
+if "form_error" not in st.session_state:
+    st.session_state.form_error = None    # pesan error validasi form
+if "confirm_clear" not in st.session_state:
+    st.session_state.confirm_clear = False  # status dialog konfirmasi hapus semua
+if "new_id" not in st.session_state:
+    st.session_state.new_id = None        # id item yang baru ditambah (untuk animasi)
+
+
+# ─────────────────────────────────────────────
+# CALLBACK (dijalankan SEBELUM halaman digambar ulang,
+# sehingga total & daftar langsung ter-update)
+# ─────────────────────────────────────────────
+def tambah_pengeluaran():
+    nama = (st.session_state.get("in_name") or "").strip()
+    jumlah = st.session_state.get("in_amount")
+    kategori = st.session_state.get("in_cat", "Lainnya")
+
+    # Validasi
+    if not nama:
+        st.session_state.form_error = "Nama pengeluaran wajib diisi."
+        return
+    if jumlah is None or int(jumlah) < 1:
+        st.session_state.form_error = "Jumlah harus berupa angka minimal Rp 1."
+        return
+
+    expense = {
+        "id": buat_id(),
+        "name": nama,
+        "amount": int(jumlah),
+        "category": kategori,
+        "time": datetime.now(WIB).isoformat(timespec="seconds"),
+    }
+    st.session_state.expenses.insert(0, expense)  # "unshift": item terbaru di atas
+    st.session_state.new_id = expense["id"]
+    st.session_state.form_error = None
+
+    # Kosongkan form setelah sukses
+    st.session_state.in_name = ""
+    st.session_state.in_amount = None
+    st.toast(f"{KATEGORI.get(kategori, '📦')} {nama} ditambahkan!", icon="✅")
+
+
+def hapus_item(expense_id: str):
+    st.session_state.expenses = [e for e in st.session_state.expenses if e["id"] != expense_id]
+
+
+def minta_konfirmasi():
+    st.session_state.confirm_clear = True
+
+
+def batal_hapus_semua():
+    st.session_state.confirm_clear = False
+
+
+def hapus_semua():
+    st.session_state.expenses = []
+    st.session_state.confirm_clear = False
+
+
+# ─────────────────────────────────────────────
+# TAMPILAN
+# ─────────────────────────────────────────────
+st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+
+expenses = st.session_state.expenses
+jumlah_item = len(expenses)
+total = sum(e["amount"] for e in expenses)
+rata_rata = round(total / jumlah_item) if jumlah_item else 0
+
+# --- 1. Header ---
+st.markdown(
+    '<h1 class="app-title">💰 Catatan Pengeluaran</h1>'
+    '<p class="app-subtitle">Session-based — data hilang saat tab ditutup</p>'
+    '<span class="session-badge"><span class="pulse-dot"></span>Session aktif</span>',
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    f'<div class="total-card"><div class="total-label">Total pengeluaran</div>'
+    f'<div class="total-value">{format_rupiah(total)}</div></div>',
+    unsafe_allow_html=True,
+)
+
+# --- 2. Statistik ---
+col_a, col_b = st.columns(2)
+with col_a:
+    st.markdown(
+        f'<div class="stat-card blue"><div class="stat-label">🧾 Jumlah item</div>'
+        f'<div class="stat-value">{jumlah_item}</div></div>',
+        unsafe_allow_html=True,
+    )
+with col_b:
+    st.markdown(
+        f'<div class="stat-card yellow"><div class="stat-label">📊 Rata-rata per item</div>'
+        f'<div class="stat-value">{format_rupiah(rata_rata)}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+# --- 3. Form input ---
+st.markdown('<div class="section-title">✏️ Tambah pengeluaran</div>', unsafe_allow_html=True)
+
+with st.form("form_pengeluaran", border=False):
+    st.text_input(
+        "Nama pengeluaran",
+        max_chars=40,
+        placeholder="Contoh: Nasi goreng, Ojek online…",
+        key="in_name",
+    )
+    st.number_input(
+        "Jumlah (Rupiah)",
+        min_value=1,
+        value=None,
+        step=1000,
+        format="%d",
+        placeholder="Contoh: 25000",
+        key="in_amount",
+    )
+    st.selectbox(
+        "Kategori",
+        options=list(KATEGORI.keys()),
+        format_func=lambda k: f"{KATEGORI[k]} {k}",
+        key="in_cat",
+    )
+    st.form_submit_button("+ Tambah Pengeluaran", on_click=tambah_pengeluaran)
+
+if st.session_state.form_error:
+    st.error(st.session_state.form_error, icon="⚠️")
+
+# --- 4. Daftar pengeluaran ---
+st.markdown(
+    f'<div class="section-title">🗒️ Riwayat <small>({jumlah_item} item)</small></div>',
+    unsafe_allow_html=True,
+)
+
+if not expenses:
+    st.markdown(
+        '<div class="empty-state">🌸 Belum ada pengeluaran hari ini. Yuk mulai catat!</div>',
+        unsafe_allow_html=True,
+    )
+else:
+    # pop: animasi hanya dimainkan sekali untuk item yang baru ditambah
+    id_baru = st.session_state.pop("new_id", None)
+
+    for e in expenses:
+        emoji = KATEGORI.get(e["category"], "📦")
+        kelas = "item-card slide-in" if e["id"] == id_baru else "item-card"
+        kartu = (
+            f'<div class="{kelas}">'
+            f'<div class="item-emoji">{emoji}</div>'
+            f'<div class="item-info">'
+            f'<div class="item-name">{html.escape(e["name"])}</div>'
+            f'<div class="item-meta">{html.escape(e["category"])} • {jam_dari_iso(e["time"])}</div>'
+            f"</div>"
+            f'<div class="item-amount">{format_rupiah(e["amount"])}</div>'
+            f"</div>"
+        )
+        with st.container(key=f"row_{e['id']}"):
+            c1, c2 = st.columns([6, 1], vertical_alignment="center")
+            c1.markdown(kartu, unsafe_allow_html=True)
+            c2.button("✕", key=f"del_{e['id']}", on_click=hapus_item, args=(e["id"],), help="Hapus item ini")
+
+    # --- 5. Aksi: hapus semua dengan konfirmasi ---
+    st.write("")
+    if not st.session_state.confirm_clear:
+        st.button("🗑️ Hapus Semua", on_click=minta_konfirmasi)
+    else:
+        st.warning(f"Yakin ingin menghapus semua {jumlah_item} pengeluaran? Tindakan ini tidak bisa dibatalkan.", icon="🗑️")
+        k1, k2 = st.columns(2)
+        k1.button("Ya, hapus semua", on_click=hapus_semua, key="btn_ya")
+        k2.button("Batal", on_click=batal_hapus_semua, key="btn_batal")
