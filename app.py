@@ -299,7 +299,7 @@ def tambah_pengeluaran():
     nama = (st.session_state.get("in_name") or "").strip()
     jumlah = st.session_state.get("in_amount")
     kategori = st.session_state.get("in_cat")
-    tanggal = st.session_state.get("in_date") or datetime.now(WIB).date()
+    tanggal = st.session_state.get("in_date")
 
     # Validasi
     if not nama:
@@ -310,6 +310,9 @@ def tambah_pengeluaran():
         return
     if kategori is None:
         st.session_state.form_error = "Silakan pilih kategori terlebih dahulu."
+        return
+    if tanggal is None:
+        st.session_state.form_error = "Silakan pilih tanggal pengeluaran terlebih dahulu."
         return
 
     expense = {
@@ -328,7 +331,7 @@ def tambah_pengeluaran():
     st.session_state.in_name = ""
     st.session_state.in_amount = None
     st.session_state.in_cat = None
-    st.session_state.in_date = datetime.now(WIB).date()
+    st.session_state.in_date = None
     st.toast(f"{KATEGORI.get(kategori, '📦')} {nama} ditambahkan!", icon="✅")
 
 
@@ -489,7 +492,7 @@ with st.form("form_pengeluaran", border=False):
     )
     st.date_input(
         "Tanggal pengeluaran",
-        value=datetime.now(WIB).date(),
+        value=None,
         key="in_date",
     )
     st.number_input(
