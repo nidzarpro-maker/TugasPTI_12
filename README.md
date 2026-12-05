@@ -8,7 +8,7 @@ Tidak ada database atau file eksternal.
 
 - Total pengeluaran yang ter-update real-time, plus badge "Session aktif" dengan animasi pulse
 - Statistik: jumlah item dan ringkasan pengeluaran per kategori
-- Form input dengan validasi (nama maks. 40 karakter, jumlah minimal Rp 1)
+- Form input dengan validasi (nama maks. 40 karakter, jumlah minimal Rp 1, kategori wajib dipilih)
 - 8 kategori berikon emoji: 🍔 Makanan, 🚗 Transport, 🛍️ Belanja, 🎬 Hiburan, 📱 Tagihan, 💊 Kesehatan, 🐷 Tabungan, 📦 Lainnya
 - Tanggal pengeluaran bisa dipilih; riwayat menampilkan tanggal dan jam pencatatan
 - Pencarian nama dan filter berdasarkan kategori

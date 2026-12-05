@@ -39,7 +39,7 @@ KATEGORI = {
 # ─────────────────────────────────────────────
 CUSTOM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap');
 
 :root {
     --primary: #ff8fab;
@@ -80,8 +80,10 @@ header[data-testid="stHeader"] { background: transparent; }
 
 /* ===== Header ===== */
 .app-title {
-    font-size: 2.1rem; font-weight: 900; margin: 0 0 .2rem 0;
-    color: var(--primary-dark); letter-spacing: -0.5px;
+    font-family: 'Fredoka', 'Nunito', sans-serif;
+    font-size: 2.2rem; font-weight: 600; margin: 0 0 .2rem 0;
+    color: var(--primary-dark); letter-spacing: .2px;
+    text-shadow: 0 2px 0 rgba(251, 111, 146, .12);
 }
 .app-subtitle { color: var(--text-light); font-size: .95rem; margin: 0 0 .8rem 0; }
 .session-badge {
@@ -296,7 +298,7 @@ if "theme" not in st.session_state:
 def tambah_pengeluaran():
     nama = (st.session_state.get("in_name") or "").strip()
     jumlah = st.session_state.get("in_amount")
-    kategori = st.session_state.get("in_cat", "Lainnya")
+    kategori = st.session_state.get("in_cat")
     tanggal = st.session_state.get("in_date") or datetime.now(WIB).date()
 
     # Validasi
@@ -305,6 +307,9 @@ def tambah_pengeluaran():
         return
     if jumlah is None or int(jumlah) < 1:
         st.session_state.form_error = "Jumlah harus berupa angka minimal Rp 1."
+        return
+    if kategori is None:
+        st.session_state.form_error = "Silakan pilih kategori terlebih dahulu."
         return
 
     expense = {
@@ -322,6 +327,7 @@ def tambah_pengeluaran():
     # Kosongkan form setelah sukses
     st.session_state.in_name = ""
     st.session_state.in_amount = None
+    st.session_state.in_cat = None
     st.session_state.in_date = datetime.now(WIB).date()
     st.toast(f"{KATEGORI.get(kategori, '📦')} {nama} ditambahkan!", icon="✅")
 
@@ -388,18 +394,21 @@ NIGHT_THEME_CSS = """
 .stat-card.yellow { border-color: #514737; }
 [data-testid="stForm"] { background: var(--card); border-color: #49394f; }
 div[data-baseweb="input"], div[data-baseweb="select"] > div {
-    background: #211f32 !important; border-color: #55445e !important;
+    background: #fffafc !important; border-color: #d9c8d8 !important;
 }
-.stApp input, .stApp textarea, [data-baseweb="select"] * { color: var(--text) !important; }
+.stApp input, .stApp textarea, [data-baseweb="select"] * { color: #171717 !important; }
+.stApp input::placeholder, .stApp textarea::placeholder { color: #716a72 !important; }
 [data-testid="stFormSubmitButton"] button {
     background: linear-gradient(135deg, #9a6cbd 0%, #c177a0 100%);
     box-shadow: 0 8px 20px rgba(5, 4, 18, .3);
 }
 .stButton > button { background: #302a40; border-color: #63506a; color: #ffd0df; }
 .stButton > button:hover { background: #40334f; border-color: #b080a0; color: #fff0f6; }
-.item-card { background: var(--card); border-color: #3c3851; }
+.item-card { background: #fff7fb; border-color: #ead9e5; }
+.item-name { color: #171717 !important; }
+.item-meta { color: #625762 !important; }
 .item-emoji { background: linear-gradient(135deg, #3b304b, #2c3549); }
-.item-amount { color: #ffc0d5; }
+.item-amount { color: #8a3150; }
 [class*="st-key-del_"] button { background: #302a40; border-color: #63506a; color: #ffd0df; }
 .empty-state { background: rgba(40, 38, 59, .86); border-color: #68506f; color: var(--text-light); }
 [data-testid="stAlert"] { background: #28263b; color: var(--text); border: 1px solid #49415c; }
@@ -436,7 +445,7 @@ totals_by_category = {
 # --- 1. Header ---
 st.markdown(
     '<h1 class="app-title">💰 Catatan Pengeluaran</h1>'
-    '<p class="app-subtitle">Session-based — data hilang saat tab ditutup</p>'
+    '<p class="app-subtitle">Ini adalah pencatatan keuangan sementara! Jika <strong>web ditutup</strong> maka data akan terhapus juga.</p>'
     '<span class="session-badge"><span class="pulse-dot"></span>Session aktif</span>',
     unsafe_allow_html=True,
 )
@@ -495,6 +504,8 @@ with st.form("form_pengeluaran", border=False):
     st.selectbox(
         "Kategori",
         options=list(KATEGORI.keys()),
+        index=None,
+        placeholder="Pilih kategori...",
         format_func=lambda k: f"{KATEGORI[k]} {k}",
         key="in_cat",
     )
