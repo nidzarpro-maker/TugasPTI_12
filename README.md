@@ -7,7 +7,7 @@ Tidak ada database atau file eksternal.
 ## ✨ Fitur
 
 - Total pengeluaran yang ter-update real-time, plus badge "Session aktif" dengan animasi pulse
-- Statistik: jumlah item dan rata-rata pengeluaran per item
+- Statistik: jumlah item dan ringkasan pengeluaran per kategori
 - Form input dengan validasi (nama maks. 40 karakter, jumlah minimal Rp 1)
 - 8 kategori berikon emoji: 🍔 Makanan, 🚗 Transport, 🛍️ Belanja, 🎬 Hiburan, 📱 Tagihan, 💊 Kesehatan, 🐷 Tabungan, 📦 Lainnya
 - Tanggal pengeluaran bisa dipilih; riwayat menampilkan tanggal dan jam pencatatan
@@ -15,6 +15,7 @@ Tidak ada database atau file eksternal.
 - Ringkasan total dan persentase pengeluaran per kategori
 - Musik latar instrumental lokal yang tenang dan ceria, dengan kontrol putar dan loop
 - Dekorasi background ilustratif pastel berupa awan, kucing, celengan, dan dompet
+- Dua pilihan tema: Cerah dan Malam, dengan warna teks dan komponen yang menyesuaikan
 - Tampilan responsif untuk layar ponsel dan fokus keyboard yang terlihat
 - Hapus semua dengan konfirmasi
 - Format Rupiah otomatis (`Rp 25.000`)

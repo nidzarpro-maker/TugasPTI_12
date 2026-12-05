@@ -285,6 +285,8 @@ if "confirm_clear" not in st.session_state:
     st.session_state.confirm_clear = False  # status dialog konfirmasi hapus semua
 if "new_id" not in st.session_state:
     st.session_state.new_id = None        # id item yang baru ditambah (untuk animasi)
+if "theme" not in st.session_state:
+    st.session_state.theme = "Cerah"
 
 
 # ─────────────────────────────────────────────
@@ -344,12 +346,92 @@ def hapus_semua():
 # ─────────────────────────────────────────────
 # TAMPILAN
 # ─────────────────────────────────────────────
-st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+st.radio("Tema tampilan", ["Cerah", "Malam"], horizontal=True, key="theme")
+
+NIGHT_THEME_CSS = """
+<style>
+:root {
+    --primary: #f3a9c4;
+    --primary-dark: #ffc0d5;
+    --secondary: #b8c8ff;
+    --accent: #f4d28c;
+    --text: #f5eff8;
+    --text-light: #c4b9d0;
+    --card: #28263b;
+    --shadow: rgba(5, 4, 18, .38);
+}
+.stApp {
+    background-color: #171626;
+    background-image:
+        url("PASTEL_DECOR_URI"),
+        radial-gradient(circle at 12% 12%, rgba(99, 86, 150, .28), transparent 22rem),
+        radial-gradient(circle at 88% 36%, rgba(103, 74, 125, .24), transparent 20rem),
+        radial-gradient(rgba(219, 204, 255, .12) 1px, transparent 1.5px),
+        linear-gradient(160deg, #171626 0%, #211c32 52%, #182537 100%);
+    background-size: 100% 100%, auto, auto, 30px 30px, auto;
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+    color: var(--text);
+}
+.app-subtitle, .item-meta, .stat-label, .section-title small,
+[data-testid="stCaptionContainer"], [data-testid="stWidgetLabel"] p { color: var(--text-light) !important; }
+.session-badge { background: #28263b; border-color: #426451; color: #a7e5bd; }
+.stApp [data-testid="stExpander"] { background: var(--card); border-color: #49394f; }
+.stApp [data-baseweb="popover"], .stApp [data-baseweb="menu"], .stApp [role="listbox"] {
+    background: #28263b !important; color: var(--text) !important;
+}
+.stApp [role="option"] { color: var(--text) !important; }
+.stApp [role="option"]:hover { background: #40334f !important; }
+.total-card { background: linear-gradient(135deg, #6856a6 0%, #995f91 100%); }
+.total-card::after { background: rgba(255, 214, 112, .22); }
+.stat-card { background: var(--card); border-color: #3c3851; }
+.stat-card.blue { border-color: #39445f; }
+.stat-card.yellow { border-color: #514737; }
+[data-testid="stForm"] { background: var(--card); border-color: #49394f; }
+div[data-baseweb="input"], div[data-baseweb="select"] > div {
+    background: #211f32 !important; border-color: #55445e !important;
+}
+.stApp input, .stApp textarea, [data-baseweb="select"] * { color: var(--text) !important; }
+[data-testid="stFormSubmitButton"] button {
+    background: linear-gradient(135deg, #9a6cbd 0%, #c177a0 100%);
+    box-shadow: 0 8px 20px rgba(5, 4, 18, .3);
+}
+.stButton > button { background: #302a40; border-color: #63506a; color: #ffd0df; }
+.stButton > button:hover { background: #40334f; border-color: #b080a0; color: #fff0f6; }
+.item-card { background: var(--card); border-color: #3c3851; }
+.item-emoji { background: linear-gradient(135deg, #3b304b, #2c3549); }
+.item-amount { color: #ffc0d5; }
+[class*="st-key-del_"] button { background: #302a40; border-color: #63506a; color: #ffd0df; }
+.empty-state { background: rgba(40, 38, 59, .86); border-color: #68506f; color: var(--text-light); }
+[data-testid="stAlert"] { background: #28263b; color: var(--text); border: 1px solid #49415c; }
+button:focus-visible, input:focus-visible, [role="combobox"]:focus-visible {
+    outline-color: #ffe08a !important;
+}
+@media (max-width: 600px) {
+    .stApp {
+        background-image:
+            radial-gradient(circle at 12% 12%, rgba(99, 86, 150, .28), transparent 22rem),
+            radial-gradient(circle at 88% 36%, rgba(103, 74, 125, .24), transparent 20rem),
+            radial-gradient(rgba(219, 204, 255, .12) 1px, transparent 1.5px),
+            linear-gradient(160deg, #171626 0%, #211c32 52%, #182537 100%);
+        background-size: auto, auto, 30px 30px, auto;
+        background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+    }
+}
+</style>
+"""
+night_theme = st.session_state.theme == "Malam"
+theme_css = NIGHT_THEME_CSS.replace(
+    "PASTEL_DECOR_URI", f"data:image/svg+xml;base64,{decor_data}"
+) if night_theme else ""
+st.markdown(CUSTOM_CSS + theme_css, unsafe_allow_html=True)
 
 expenses = st.session_state.expenses
 jumlah_item = len(expenses)
 total = sum(e["amount"] for e in expenses)
-rata_rata = round(total / jumlah_item) if jumlah_item else 0
+totals_by_category = {
+    category: sum(e["amount"] for e in expenses if e["category"] == category)
+    for category in KATEGORI
+}
 
 # --- 1. Header ---
 st.markdown(
@@ -368,8 +450,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- 2. Statistik ---
-col_a, col_b = st.columns(2)
+# --- 2. Statistik dan ringkasan kategori ---
+col_a, col_b = st.columns([1, 2])
 with col_a:
     st.markdown(
         f'<div class="stat-card blue"><div class="stat-label">🧾 Jumlah item</div>'
@@ -377,11 +459,14 @@ with col_a:
         unsafe_allow_html=True,
     )
 with col_b:
-    st.markdown(
-        f'<div class="stat-card yellow"><div class="stat-label">📊 Rata-rata per item</div>'
-        f'<div class="stat-value">{format_rupiah(rata_rata)}</div></div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="section-title">Ringkasan kategori</div>', unsafe_allow_html=True)
+    if expenses:
+        for category, category_total in sorted(totals_by_category.items(), key=lambda item: item[1], reverse=True):
+            if category_total:
+                share = category_total / total
+                st.progress(share, text=f"{KATEGORI[category]} {category}: {format_rupiah(category_total)} ({share:.0%})")
+    else:
+        st.caption("Ringkasan muncul setelah ada pengeluaran.")
 
 # --- 3. Form input ---
 st.markdown('<div class="section-title">✏️ Tambah pengeluaran</div>', unsafe_allow_html=True)
@@ -417,20 +502,6 @@ with st.form("form_pengeluaran", border=False):
 
 if st.session_state.form_error:
     st.error(st.session_state.form_error, icon="⚠️")
-
-# --- 4. Ringkasan kategori ---
-st.markdown('<div class="section-title">Ringkasan kategori</div>', unsafe_allow_html=True)
-if expenses:
-    totals_by_category = {
-        category: sum(e["amount"] for e in expenses if e["category"] == category)
-        for category in KATEGORI
-    }
-    for category, category_total in sorted(totals_by_category.items(), key=lambda item: item[1], reverse=True):
-        if category_total:
-            share = category_total / total
-            st.progress(share, text=f"{KATEGORI[category]} {category}: {format_rupiah(category_total)} ({share:.0%})")
-else:
-    st.caption("Ringkasan muncul setelah ada pengeluaran.")
 
 # --- 5. Riwayat dengan pencarian dan filter ---
 st.markdown(
