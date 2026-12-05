@@ -4,10 +4,12 @@ Data disimpan HANYA di st.session_state (memori sesi browser).
 Saat tab/browser ditutup, semua data hilang. Tidak ada file/database.
 """
 
+import base64
 import html
 import random
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import streamlit as st
 
@@ -28,6 +30,7 @@ KATEGORI = {
     "Hiburan": "🎬",
     "Tagihan": "📱",
     "Kesehatan": "💊",
+    "Tabungan": "🐷",
     "Lainnya": "📦",
 }
 
@@ -51,7 +54,16 @@ CUSTOM_CSS = """
 
 /* ===== Latar & font dasar ===== */
 .stApp {
-    background: linear-gradient(160deg, #fef9f3 0%, #fff0f5 50%, #f0f8ff 100%);
+    background-color: #fef9f3;
+    background-image:
+        url("PASTEL_DECOR_URI"),
+        radial-gradient(circle at 9% 16%, rgba(255, 143, 171, .15), transparent 18rem),
+        radial-gradient(circle at 88% 34%, rgba(255, 214, 112, .13), transparent 17rem),
+        radial-gradient(circle at 78% 88%, rgba(162, 210, 255, .17), transparent 20rem),
+        radial-gradient(rgba(251, 111, 146, .11) 1px, transparent 1.5px),
+        linear-gradient(160deg, #fef9f3 0%, #fff0f5 50%, #f0f8ff 100%);
+    background-size: 100% 100%, auto, auto, auto, 28px 28px, auto;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat;
     background-attachment: fixed;
     color: var(--text);
 }
@@ -189,8 +201,8 @@ div[data-baseweb="input"]:focus-within, div[data-baseweb="select"] > div:focus-w
 
 /* Tombol hapus (✕) berbentuk bulat */
 [class*="st-key-del_"] button {
-    width: 42px; height: 42px; min-height: 42px; padding: 0;
-    border-radius: 50%; border: 2px solid #ffd6e0; background: #fff;
+    min-width: 42px; height: 42px; min-height: 42px; padding: 0 .45rem;
+    border-radius: 14px; border: 2px solid #ffd6e0; background: #fff;
     color: var(--primary-dark); font-weight: 800;
 }
 [class*="st-key-del_"] button:hover { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }
@@ -208,8 +220,35 @@ div[data-baseweb="input"]:focus-within, div[data-baseweb="select"] > div:focus-w
 @media (prefers-reduced-motion: reduce) {
     .pulse-dot, .item-card.slide-in { animation: none; }
 }
-</style>
+button:focus-visible, input:focus-visible, [role="combobox"]:focus-visible {
+    outline: 3px solid #8a3150 !important; outline-offset: 3px !important;
+}
+
+@media (max-width: 600px) {
+    .stApp {
+        background-image:
+            radial-gradient(circle at 9% 16%, rgba(255, 143, 171, .15), transparent 18rem),
+            radial-gradient(circle at 88% 34%, rgba(255, 214, 112, .13), transparent 17rem),
+            radial-gradient(rgba(251, 111, 146, .11) 1px, transparent 1.5px),
+            linear-gradient(160deg, #fef9f3 0%, #fff0f5 50%, #f0f8ff 100%);
+        background-size: auto, auto, 28px 28px, auto;
+        background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+    }
+    .block-container { padding: 1.2rem 1rem 3rem; }
+    .app-title { font-size: 1.75rem; }
+    .total-card { padding: 1.2rem; border-radius: 20px; }
+    .total-value { font-size: clamp(1.55rem, 8vw, 2.1rem); overflow-wrap: anywhere; }
+    .item-card { gap: .6rem; padding: .7rem; border-radius: 16px; }
+    .item-emoji { width: 40px; height: 40px; }
+    .item-amount { font-size: .88rem; }
+}</style>
 """
+
+decor_path = Path(__file__).parent / "assets" / "pastel_decor.svg"
+decor_data = base64.b64encode(decor_path.read_bytes()).decode("ascii")
+CUSTOM_CSS = CUSTOM_CSS.replace(
+    "PASTEL_DECOR_URI", f"data:image/svg+xml;base64,{decor_data}"
+)
 
 # ─────────────────────────────────────────────
 # FUNGSI BANTU
@@ -227,6 +266,11 @@ def buat_id() -> str:
 def jam_dari_iso(iso_string: str) -> str:
     """Ambil jam HH:MM dari string waktu ISO."""
     return datetime.fromisoformat(iso_string).strftime("%H:%M")
+
+
+def tanggal_dari_iso(iso_string: str) -> str:
+    """Tampilkan tanggal dalam format Indonesia."""
+    return datetime.fromisoformat(iso_string).strftime("%d/%m/%Y")
 
 
 # ─────────────────────────────────────────────
@@ -251,6 +295,7 @@ def tambah_pengeluaran():
     nama = (st.session_state.get("in_name") or "").strip()
     jumlah = st.session_state.get("in_amount")
     kategori = st.session_state.get("in_cat", "Lainnya")
+    tanggal = st.session_state.get("in_date") or datetime.now(WIB).date()
 
     # Validasi
     if not nama:
@@ -265,6 +310,7 @@ def tambah_pengeluaran():
         "name": nama,
         "amount": int(jumlah),
         "category": kategori,
+        "date": tanggal.isoformat(),
         "time": datetime.now(WIB).isoformat(timespec="seconds"),
     }
     st.session_state.expenses.insert(0, expense)  # "unshift": item terbaru di atas
@@ -274,6 +320,7 @@ def tambah_pengeluaran():
     # Kosongkan form setelah sukses
     st.session_state.in_name = ""
     st.session_state.in_amount = None
+    st.session_state.in_date = datetime.now(WIB).date()
     st.toast(f"{KATEGORI.get(kategori, '📦')} {nama} ditambahkan!", icon="✅")
 
 
@@ -312,6 +359,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+with st.expander("🎵 Musik latar", expanded=False):
+    st.caption("Instrumental lembut dan ceria. Tekan putar untuk mulai; musik akan berulang.")
+    st.audio("assets/bgm_tenang_ceria.wav", format="audio/wav", loop=True, autoplay=False)
 st.markdown(
     f'<div class="total-card"><div class="total-label">Total pengeluaran</div>'
     f'<div class="total-value">{format_rupiah(total)}</div></div>',
@@ -343,6 +393,11 @@ with st.form("form_pengeluaran", border=False):
         placeholder="Contoh: Nasi goreng, Ojek online…",
         key="in_name",
     )
+    st.date_input(
+        "Tanggal pengeluaran",
+        value=datetime.now(WIB).date(),
+        key="in_date",
+    )
     st.number_input(
         "Jumlah (Rupiah)",
         min_value=1,
@@ -363,22 +418,49 @@ with st.form("form_pengeluaran", border=False):
 if st.session_state.form_error:
     st.error(st.session_state.form_error, icon="⚠️")
 
-# --- 4. Daftar pengeluaran ---
+# --- 4. Ringkasan kategori ---
+st.markdown('<div class="section-title">Ringkasan kategori</div>', unsafe_allow_html=True)
+if expenses:
+    totals_by_category = {
+        category: sum(e["amount"] for e in expenses if e["category"] == category)
+        for category in KATEGORI
+    }
+    for category, category_total in sorted(totals_by_category.items(), key=lambda item: item[1], reverse=True):
+        if category_total:
+            share = category_total / total
+            st.progress(share, text=f"{KATEGORI[category]} {category}: {format_rupiah(category_total)} ({share:.0%})")
+else:
+    st.caption("Ringkasan muncul setelah ada pengeluaran.")
+
+# --- 5. Riwayat dengan pencarian dan filter ---
 st.markdown(
-    f'<div class="section-title">🗒️ Riwayat <small>({jumlah_item} item)</small></div>',
+    f'<div class="section-title">Riwayat <small>({jumlah_item} item)</small></div>',
     unsafe_allow_html=True,
 )
+filter_col, search_col = st.columns([1, 2])
+with filter_col:
+    kategori_filter = st.selectbox("Filter kategori", ["Semua kategori", *KATEGORI.keys()], key="filter_kategori")
+with search_col:
+    pencarian = st.text_input("Cari pengeluaran", placeholder="Ketik nama pengeluaran...", key="cari_pengeluaran")
 
-if not expenses:
+filtered_expenses = [
+    e for e in expenses
+    if (kategori_filter == "Semua kategori" or e["category"] == kategori_filter)
+    and pencarian.strip().casefold() in e["name"].casefold()
+]
+
+if not filtered_expenses:
+    empty_message = (
+        "Belum ada pengeluaran. Yuk mulai catat!" if not expenses
+        else "Tidak ada pengeluaran yang cocok dengan pencarian."
+    )
     st.markdown(
-        '<div class="empty-state">🌸 Belum ada pengeluaran hari ini. Yuk mulai catat!</div>',
+        f'<div class="empty-state">{empty_message}</div>',
         unsafe_allow_html=True,
     )
 else:
-    # pop: animasi hanya dimainkan sekali untuk item yang baru ditambah
     id_baru = st.session_state.pop("new_id", None)
-
-    for e in expenses:
+    for e in filtered_expenses:
         emoji = KATEGORI.get(e["category"], "📦")
         kelas = "item-card slide-in" if e["id"] == id_baru else "item-card"
         kartu = (
@@ -386,7 +468,7 @@ else:
             f'<div class="item-emoji">{emoji}</div>'
             f'<div class="item-info">'
             f'<div class="item-name">{html.escape(e["name"])}</div>'
-            f'<div class="item-meta">{html.escape(e["category"])} • {jam_dari_iso(e["time"])}</div>'
+            f'<div class="item-meta">{html.escape(e["category"])} • {tanggal_dari_iso(e.get("date", e["time"]))} pukul {jam_dari_iso(e["time"])}</div>'
             f"</div>"
             f'<div class="item-amount">{format_rupiah(e["amount"])}</div>'
             f"</div>"
@@ -394,9 +476,10 @@ else:
         with st.container(key=f"row_{e['id']}"):
             c1, c2 = st.columns([6, 1], vertical_alignment="center")
             c1.markdown(kartu, unsafe_allow_html=True)
-            c2.button("✕", key=f"del_{e['id']}", on_click=hapus_item, args=(e["id"],), help="Hapus item ini")
+            c2.button("Hapus", key=f"del_{e['id']}", on_click=hapus_item, args=(e["id"],), help=f"Hapus {e['name']}")
 
-    # --- 5. Aksi: hapus semua dengan konfirmasi ---
+# --- 6. Hapus semua dengan konfirmasi ---
+if expenses:
     st.write("")
     if not st.session_state.confirm_clear:
         st.button("🗑️ Hapus Semua", on_click=minta_konfirmasi)

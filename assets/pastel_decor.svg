@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" fill="none">
+  <g opacity=".58" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Soft clouds -->
+    <g stroke="#d6c6e8" stroke-width="3">
+      <path d="M74 150c0-18 15-33 34-33 7-25 30-42 57-42 29 0 54 21 59 49 20 2 36 18 36 38 0 22-18 40-40 40H113c-22 0-39-18-39-40 0-4 0-8 1-12Z" fill="#fff"/>
+      <path d="M1134 214c0-15 13-28 29-28 6-21 26-36 49-36 25 0 46 18 51 42 17 2 31 16 31 33 0 19-15 34-34 34h-128c-19 0-34-15-34-34 0-4 1-8 2-11Z" fill="#f8f1ff"/>
+      <path d="M1040 92c0-9 8-17 18-17 4-13 16-22 30-22 15 0 28 11 31 25 10 1 19 10 19 20 0 12-9 21-21 21h-77c-12 0-21-9-21-21 0-2 0-4 1-6Z" fill="#fff"/>
+    </g>
+    <!-- Little stars -->
+    <g fill="#ffd670" stroke="#f5c85f" stroke-width="2">
+      <path d="m302 125 6 13 14 2-10 10 2 14-12-7-12 7 3-14-11-10 15-2 5-13Z"/>
+      <path d="m1096 340 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2 5-10Z"/>
+      <circle cx="250" cy="252" r="5"/><circle cx="1255" cy="322" r="5"/>
+    </g>
+    <!-- Shy kitten -->
+    <g stroke="#d49b9f" stroke-width="3">
+      <path d="m132 696 8-42 35 25m34 0 35-25 8 42" fill="#f7c9c5"/>
+      <path d="M134 710c0-37 27-66 61-66s61 29 61 66v40c0 30-27 53-61 53s-61-23-61-53v-40Z" fill="#ffe0d8"/>
+      <path d="M166 717c5-7 13-7 18 0m25 0c5-7 13-7 18 0"/>
+      <path d="m191 733 5 4 5-4m-5 4v8m0 0-8 6m8-6 8 6"/>
+      <path d="m157 731-24-4m24 12-24 3m104-11 24-4m-24 12 24 3"/>
+      <path d="M172 768c13 12 31 12 45 0" fill="#f4b8b2"/>
+      <path d="M148 793c-9 14-8 27 5 31 11 4 18-4 20-14m59-17c9 14 8 27-5 31-11 4-18-4-20-14" fill="#ffe0d8"/>
+      <path d="M253 778c28-3 36 17 24 28-8 7-18 3-22-3" fill="#ffe0d8"/>
+    </g>
+    <circle cx="174" cy="721" r="2.5" fill="#805a63"/><circle cx="222" cy="721" r="2.5" fill="#805a63"/>
+    <circle cx="157" cy="738" r="7" fill="#f5b7b3"/><circle cx="239" cy="738" r="7" fill="#f5b7b3"/>
+    <!-- Piggy bank and coin -->
+    <g stroke="#cf8fa8" stroke-width="3">
+      <path d="M1168 706c0-37 34-66 77-66 19 0 36 6 49 16l25-10-5 28c9 11 14 24 14 38 0 38-37 68-83 68h-23l-18 20h-20v-27c-10-12-16-27-16-43v-24Z" fill="#ffd9e4"/>
+      <path d="m1192 661 7-31 31 24" fill="#ffc5d6"/>
+      <path d="M1210 697h20m42 0h3"/>
+      <path d="M1205 774v15m78-15v15"/>
+      <path d="M1231 649v-8"/>
+    </g>
+    <circle cx="1205" cy="695" r="3" fill="#805a63"/><circle cx="1268" cy="695" r="3" fill="#805a63"/>
+    <ellipse cx="1283" cy="715" rx="12" ry="9" fill="#f3a9c0" stroke="#cf8fa8" stroke-width="2"/>
+    <circle cx="1279" cy="715" r="1.5" fill="#b96d88"/><circle cx="1287" cy="715" r="1.5" fill="#b96d88"/>
+    <circle cx="1290" cy="596" r="23" fill="#ffe8a8" stroke="#e7c66d" stroke-width="3"/>
+    <path d="M1290 584v24m-7-17c0-5 14-6 14 0 0 7-14 4-14 11 0 6 14 6 14 0" stroke="#cfaa4e" stroke-width="3"/>
+    <!-- Wallet -->
+    <g stroke="#9b9ac7" stroke-width="3">
+      <rect x="1080" y="796" width="132" height="82" rx="20" fill="#e2defa"/>
+      <path d="M1094 796v-10c0-10 8-18 18-18h73c10 0 18 8 18 18v10" fill="#d2cef2"/>
+      <path d="M1174 821h39v32h-39c-9 0-16-7-16-16s7-16 16-16Z" fill="#f3efff"/>
+    </g>
+    <circle cx="1175" cy="837" r="3" fill="#9b9ac7"/>
+  </g>
+</svg>
